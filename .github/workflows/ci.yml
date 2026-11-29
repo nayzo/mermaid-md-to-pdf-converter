@@ -3,46 +3,69 @@ name: CI
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
-        node-version: [18.x, 20.x, 22.x]
+        node-version: [22.x, 24.x]
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+      - run: npm run lint
+      - run: npm test
+        env:
+          # Use the runner's installed Chrome, which has a sandbox profile on Ubuntu 24.04.
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
 
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
 
-    - name: Install dependencies
-      run: npm ci
-
-    - name: Test CLI help
-      run: node cli.js --help
-
-    - name: Test conversion with example file
-      run: node cli.js example.md test-output.pdf
-
-    - name: Verify PDF was generated
-      run: |
-        if [ ! -f test-output.pdf ]; then
-          echo "PDF file was not generated"
-          exit 1
-        fi
-        echo "PDF generated successfully"
-
-    - name: Upload PDF artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: test-pdf-node-${{ matrix.node-version }}
-        path: test-output.pdf
-        retention-days: 7
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          package-manager-cache: false
+      - name: Check release version
+        run: |
+          version=$(npm pkg get version | tr -d '"')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "Release tag must be v$version"
+            exit 1
+          fi
+      - name: Skip versions already on npm
+        id: published
+        run: |
+          if npm view "$(npm pkg get name | tr -d '"')@$(npm pkg get version | tr -d '"')" version > /dev/null 2>&1; then
+            echo "This version is already on npm, nothing to publish"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - run: npm install -g npm@latest
+        if: steps.published.outputs.skip != 'true'
+      - run: npm publish --provenance --access public
+        if: steps.published.outputs.skip != 'true'
