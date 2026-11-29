@@ -1,15 +1,22 @@
 {
   "name": "mermaid-md-to-pdf-converter",
-  "version": "1.0.0",
-  "description": "Convert Markdown files with Mermaid diagrams to beautifully styled PDFs",
-  "main": "index.js",
+  "version": "2.0.0",
+  "description": "Convert Markdown with Mermaid diagrams to PDF offline",
   "type": "module",
+  "exports": "./index.js",
   "bin": {
     "md2pdf": "./cli.js"
   },
+  "files": [
+    "cli.js",
+    "index.js",
+    "lib/",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "convert": "node cli.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test",
+    "lint": "eslint ."
   },
   "keywords": [
     "markdown",
@@ -20,19 +27,24 @@
     "puppeteer",
     "cli"
   ],
-  "author": "nayzo",
+  "author": "Ala Eddine Khefifi <alakfpro@gmail.com>",
   "license": "MIT",
   "dependencies": {
-    "marked": "^14.1.3",
-    "puppeteer": "^23.10.4",
-    "commander": "^12.0.0"
+    "commander": "^15.1.0",
+    "marked": "^18.3.0",
+    "mermaid": "^12.4.0",
+    "puppeteer": "^25.19.0"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.12"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/nayzo/mermaid-md-to-pdf-converter.git"
+    "url": "git+https://github.com/nayzo/mermaid-md-to-pdf-converter.git"
   },
   "bugs": {
     "url": "https://github.com/nayzo/mermaid-md-to-pdf-converter/issues"

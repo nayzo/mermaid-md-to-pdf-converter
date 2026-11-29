@@ -1,11 +1,7 @@
 # Dependencies
 node_modules/
 
-# Test files
-test/
-*.test.js
-
-# Generated PDFs (for testing)
+# Generated PDFs
 *.pdf
 
 # Logs
